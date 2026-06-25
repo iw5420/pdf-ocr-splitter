@@ -1,0 +1,28 @@
+# Virtual environment
+.venv/
+
+# OCR model cache
+.paddleocr/
+.paddlex/
+
+# Uploaded & processed files
+data/
+temp_*.pdf
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Distribution / packaging
+*.egg-info/
+dist/
+build/
+
+# Environment variables
+.env
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF 准考證自動切分系統 (Test)</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f5f7fa;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 600px;
+        }
+        h2 { color: #333; margin-top: 0; }
+        .upload-section {
+            border: 2px dashed #cbd5e1;
+            padding: 30px;
+            text-align: center;
+            border-radius: 6px;
+            background: #f8fafc;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .upload-section:hover { border-color: #3b82f6; }
+        input[type="file"] { display: none; }
+        button {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+        }
+        button:disabled { background-color: #94a3b8; cursor: not-allowed; }
+        #status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            display: none;
+        }
+        .loading { background-color: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+        .success { background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        .error { background-color: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        pre { background: #1e293b; color: #f8fafc; padding: 12px; border-radius: 4px; overflow-x: auto; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>PDF 准考證識別與切分系統 (pdf-ocr-splitter)</h2>
+    <p style="color: #64748b; font-size: 14px;">請上傳包含多頁准考證的 PDF 檔案。系統會自動辨識每頁的准考證號碼，並自動於 <code>pdf-ocr-splitter/data/</code> 目錄下分類歸檔。</p>
+    
+    <div class="upload-section" onclick="document.getElementById('pdfFile').click()">
+        <span id="fileLabel">📁 點擊此處選擇 PDF 檔案</span>
+        <input type="file" id="pdfFile" accept=".pdf" onchange="updateFileName()">
+    </div>
+
+    <button id="uploadBtn" onclick="uploadPDF()">開始上傳並解析</button>
+
+    <div id="status"></div>
+</div>
+
+<script>
+    function updateFileName() {
+        const fileInput = document.getElementById('pdfFile');
+        const fileLabel = document.getElementById('fileLabel');
+        if (fileInput.files.length > 0) {
+            fileLabel.innerText = `已選擇: ${fileInput.files[0].name}`;
+        }
+    }
+
+    async function uploadPDF() {
+        const fileInput = document.getElementById('pdfFile');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const statusDiv = document.getElementById('status');
+
+        if (fileInput.files.length === 0) {
+            alert('請先選擇檔案！');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        uploadBtn.disabled = true;
+        statusDiv.style.display = 'block';
+        statusDiv.className = 'loading';
+        statusDiv.innerHTML = '⏳ 正在執行後端 OCR 辨識與 PDF 裁剪歸檔，請稍候...';
+
+        try {
+            const response = await fetch('http://127.0.0.1:8000/api/v1/pdf/upload-and-split', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                statusDiv.className = 'success';
+                statusDiv.innerHTML = `<h3>✅ 處理成功！</h3>
+                <p>資料已成功寫入 <code>pdf-ocr-splitter/data/</code> 資料夾。</p>
+                <strong>執行日誌：</strong>
+                <pre>${JSON.stringify(result.summary, null, 2)}</pre>`;
+            } else {
+                throw new Error(result.detail || '伺服器處理錯誤');
+            }
+        } catch (error) {
+            statusDiv.className = 'error';
+            statusDiv.innerHTML = `<h3>❌ 處理失敗</h3><p>${error.message}</p>`;
+        } finally {
+            uploadBtn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
